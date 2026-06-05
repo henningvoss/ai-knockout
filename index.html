@@ -149,11 +149,17 @@
   .footer{
     text-align:center;margin-top:14px;font-size:18px;color:#6a86a0;flex:0 0 auto;
   }
-  .footer .btn{font-size:11px;padding:10px 16px;}
   .hidden{display:none!important;}
 
   /* big center announcements drawn over canvas */
   .stage{position:relative;flex:0 0 auto;}
+  /* rematch button floats over the ring so commentary keeps its full height */
+  .rematch-overlay{
+    position:absolute;left:50%;bottom:16px;transform:translateX(-50%);
+    z-index:5;font-size:13px;padding:14px 22px;
+    box-shadow:0 5px 0 #99114f,0 0 24px rgba(255,46,136,0.85);
+  }
+  .rematch-overlay:active{transform:translateX(-50%) translateY(4px);}
   .announce{
     position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-family:'Press Start 2P',monospace;font-size:clamp(18px,5vw,40px);
@@ -202,13 +208,13 @@
     <div class="stage" id="stageWrap">
       <canvas id="ring" width="800" height="380"></canvas>
       <div class="announce" id="announce"></div>
+      <button class="btn rematch-overlay hidden" id="againBtn">REMATCH</button>
     </div>
 
     <div class="commentary" id="commentary"></div>
 
     <div class="footer">
       <div id="footMsg">FIGHT IN PROGRESS…</div>
-      <button class="btn hidden" id="againBtn">REMATCH</button>
     </div>
   </section>
 </div>
@@ -500,7 +506,9 @@ async function runFight(){
   await sleep(1600);
   addLine(`And in the GREEN corner… your reigning AI champion, <b>${escapeHtml(rightName)}</b>!`, 'ref-right');
   await sleep(1600);
-  addLine(`<b>REFEREE:</b> Three rounds. Touch gloves… and may the modern stack win.`, 'ref');
+  addLine(`<b>REFEREE:</b> Three rounds. Touch gloves… and may the most modern coding approach win.`, 'ref');
+  await sleep(1800);
+  addLine(`<b>REFEREE:</b> Let's get ready to rumble!`, 'ref');
   await sleep(1500);
 
   for(let i=0;i<rounds.length;i++){
