@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI BELIEVERS — KNOCKOUT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0a0a12;
+    --neon-pink:#ff2e88;
+    --neon-cyan:#23e0ff;
+    --neon-yellow:#ffe04b;
+    --neon-green:#39ff7a;
+    --ring-canvas:#1a1030;
+    --ring-floor:#3a2766;
+    --rope:#ff2e88;
+    --crowd:#150b28;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(circle at 50% 0%, #2a0f4a 0%, #0a0a12 60%),
+      var(--ink);
+    color:var(--neon-cyan);
+    font-family:'VT323',monospace;
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;overflow-x:hidden;
+    image-rendering:pixelated;
+  }
+  /* CRT scanline + flicker overlay */
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,0.25) 0 1px,transparent 1px 3px);
+    mix-blend-mode:multiply;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;
+    background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,0.55) 100%);
+  }
+  .cabinet{
+    width:min(920px,96vw);
+    height:80vh;                /* fit the pane: ~10% margin top & bottom */
+    max-height:80vh;
+    display:flex;flex-direction:column;
+    background:linear-gradient(#120a24,#0a0612);
+    border:4px solid var(--neon-pink);
+    border-radius:14px;
+    box-shadow:0 0 0 4px #000, 0 0 32px rgba(255,46,136,0.55), inset 0 0 40px rgba(35,224,255,0.08);
+    padding:20px clamp(14px,3vw,34px) 28px;
+    position:relative;
+    overflow:hidden;            /* nothing pushes the frame taller */
+  }
+  .marquee{
+    text-align:center;font-family:'Press Start 2P',monospace;
+    line-height:1.7;margin-bottom:14px;flex:0 0 auto;
+  }
+  .marquee .t1{
+    font-size:clamp(15px,3.4vw,26px);color:var(--neon-yellow);
+    text-shadow:3px 3px 0 var(--neon-pink),6px 6px 0 rgba(0,0,0,0.6);
+    letter-spacing:1px;
+    animation:hue 6s linear infinite;
+  }
+  .marquee .t2{
+    font-size:clamp(8px,1.8vw,12px);color:var(--neon-cyan);margin-top:10px;
+    text-shadow:2px 2px 0 #000;
+  }
+  @keyframes hue{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
+
+  /* ---- Title / name entry screen ---- */
+  .entry{text-align:center;padding:18px 6px 8px;}
+  .entry p{font-size:clamp(18px,3vw,26px);color:var(--neon-green);margin-bottom:14px;text-shadow:2px 2px 0 #000;}
+  .entry .blink{animation:blink 1s steps(2) infinite;}
+  @keyframes blink{50%{opacity:0}}
+  .entry input{
+    font-family:'VT323',monospace;font-size:26px;text-align:center;
+    background:#06121e;color:var(--neon-cyan);
+    border:3px solid var(--neon-cyan);border-radius:6px;
+    padding:10px 14px;width:min(360px,80%);text-transform:uppercase;
+    box-shadow:inset 0 0 14px rgba(35,224,255,0.25);outline:none;
+    caret-color:var(--neon-pink);
+  }
+  .entry input::placeholder{color:#2a6378;}
+  .btn{
+    font-family:'Press Start 2P',monospace;font-size:13px;cursor:pointer;
+    background:var(--neon-pink);color:#fff;border:0;border-radius:6px;
+    padding:14px 22px;margin-top:18px;
+    box-shadow:0 5px 0 #99114f, 0 0 18px rgba(255,46,136,0.6);
+    transition:transform .07s, box-shadow .07s;letter-spacing:1px;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #99114f,0 0 12px rgba(255,46,136,0.6);}
+
+  /* ---- Arena ---- */
+  .arena{display:none;flex:1 1 auto;min-height:0;flex-direction:column;}
+  .arena.show{display:flex;}
+  .hud{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:'Press Start 2P',monospace;font-size:11px;margin-bottom:10px;gap:8px;flex:0 0 auto;
+  }
+  .fighter-tag{flex:1;display:flex;flex-direction:column;gap:7px;}
+  .fighter-tag.right{align-items:flex-end;text-align:right;}
+  .fighter-tag .nm{color:var(--neon-pink);text-shadow:2px 2px 0 #000;font-size:clamp(8px,1.8vw,12px);
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fighter-tag.right .nm{color:var(--neon-green);}
+  .hpbar{width:100%;max-width:230px;height:16px;background:#220b2e;border:2px solid #000;border-radius:3px;overflow:hidden;}
+  .hpfill{height:100%;width:100%;background:linear-gradient(90deg,#39ff7a,#ffe04b,#ff2e88);
+    box-shadow:inset 0 0 6px rgba(255,255,255,0.4);transition:width .4s ease;}
+  .round-pill{
+    font-family:'Press Start 2P',monospace;font-size:11px;color:#fff;
+    background:#000;border:2px solid var(--neon-yellow);border-radius:4px;
+    padding:8px 10px;white-space:nowrap;
+  }
+  canvas{
+    display:block;width:100%;height:auto;max-height:48vh;object-fit:contain;
+    background:var(--ring-canvas);
+    border:3px solid var(--neon-cyan);border-radius:6px;
+    box-shadow:inset 0 0 30px rgba(0,0,0,0.7),0 0 18px rgba(35,224,255,0.3);
+    image-rendering:pixelated;
+  }
+  /* commentary ticker — flexes to fill leftover height and scrolls internally */
+  .commentary{
+    margin-top:14px;flex:1 1 auto;min-height:72px;overflow-y:auto;
+    background:#06121e;
+    border:3px solid var(--neon-pink);border-radius:6px;padding:12px 14px;
+    font-size:22px;color:#dffcff;line-height:1.35;
+    box-shadow:inset 0 0 18px rgba(255,46,136,0.18);
+    scrollbar-width:thin;scrollbar-color:var(--neon-pink) #06121e;
+  }
+  .commentary::-webkit-scrollbar{width:10px;}
+  .commentary::-webkit-scrollbar-track{background:#06121e;}
+  .commentary::-webkit-scrollbar-thumb{background:var(--neon-pink);border-radius:5px;}
+  .commentary .line{margin:2px 0;opacity:0;transform:translateY(6px);animation:popIn .25s forwards;}
+  .commentary .old{color:var(--neon-pink);}
+  .commentary .old b{color:#ff8fc0;}
+  .commentary .new{color:var(--neon-green);}
+  .commentary .new b{color:#9dffc3;}
+  .commentary .ko{color:var(--neon-yellow);font-family:'Press Start 2P';font-size:13px;line-height:1.6;}
+  .commentary .ref{color:#cfe6ff;}
+  .commentary .ref b{color:#fff;}
+  .commentary .ref-left{color:var(--neon-pink);}
+  .commentary .ref-left b{color:#ff8fc0;}
+  .commentary .ref-right{color:var(--neon-green);}
+  .commentary .ref-right b{color:#9dffc3;}
+  @keyframes popIn{to{opacity:1;transform:translateY(0)}}
+
+  .footer{
+    text-align:center;margin-top:14px;font-size:18px;color:#6a86a0;flex:0 0 auto;
+  }
+  .footer .btn{font-size:11px;padding:10px 16px;}
+  .hidden{display:none!important;}
+
+  /* big center announcements drawn over canvas */
+  .stage{position:relative;flex:0 0 auto;}
+  .announce{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:'Press Start 2P',monospace;font-size:clamp(18px,5vw,40px);
+    color:var(--neon-yellow);text-shadow:4px 4px 0 var(--neon-pink),8px 8px 0 rgba(0,0,0,0.6);
+    pointer-events:none;opacity:0;text-align:center;padding:0 12px;
+  }
+  .announce.prompt{animation:pulsePrompt 1.1s ease-in-out infinite;}
+  @keyframes pulsePrompt{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .announce.show{animation:slam .6s ease;}
+  @keyframes slam{0%{opacity:0;transform:scale(2.4)}40%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.1)}}
+</style>
+</head>
+<body>
+<div class="cabinet">
+  <div class="marquee">
+    <div class="t1">AI&nbsp;BELIEVERS</div>
+    <div class="t2">★ KNOCKOUT EDITION ★ INSERT COIN ★</div>
+  </div>
+
+  <!-- ENTRY SCREEN -->
+  <section class="entry" id="entry">
+    <p class="blink">CHALLENGER, ENTER YOUR NAME</p>
+    <div>
+      <input id="nameInput" maxlength="14" placeholder="TYPE NAME" autocomplete="off" />
+    </div>
+    <button class="btn" id="startBtn">FIGHT!</button>
+    <p style="font-size:18px;color:#6a86a0;margin-top:20px;">
+      You vs. <span style="color:var(--neon-green)" id="entryChampion">HENNING</span> — defender of modern AI dev.
+    </p>
+  </section>
+
+  <!-- ARENA -->
+  <section class="arena" id="arena">
+    <div class="hud">
+      <div class="fighter-tag left">
+        <span class="nm" id="leftName">CHALLENGER</span>
+        <div class="hpbar"><div class="hpfill" id="leftHp"></div></div>
+      </div>
+      <div class="round-pill" id="roundPill">ROUND 1</div>
+      <div class="fighter-tag right">
+        <span class="nm" id="rightName">HENNING</span>
+        <div class="hpbar"><div class="hpfill" id="rightHp"></div></div>
+      </div>
+    </div>
+
+    <div class="stage" id="stageWrap">
+      <canvas id="ring" width="800" height="380"></canvas>
+      <div class="announce" id="announce"></div>
+    </div>
+
+    <div class="commentary" id="commentary"></div>
+
+    <div class="footer">
+      <div id="footMsg">FIGHT IN PROGRESS…</div>
+      <button class="btn hidden" id="againBtn">REMATCH</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ============================================================
+   AI BELIEVERS — KNOCKOUT
+   Old-school R&D buzzwords get KO'd by modern AI-dev answers.
+   ============================================================ */
+
+// --- The fight script lives in exchanges.json (edit there to add matchups).
+// This array is filled at boot by loadExchanges(); the values below are a
+// safety fallback used only if exchanges.json can't be loaded.
+let EXCHANGES = [
+  { old:"WATERFALL MODEL", new:"AGILE + AI COPILOTS" },
+  { old:"RULE-BASED CHATBOTS", new:"LLM AGENTS WITH TOOLS" },
+  { old:"SWIVEL-CHAIR INTEGRATION", new:"MCP TOOL CALLING" }
+];
+
+async function loadExchanges(){
+  try {
+    const res = await fetch('exchanges.json', { cache:'no-cache' });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    // Keep only well-formed, non-empty entries.
+    const clean = Array.isArray(data)
+      ? data.filter(e => e && typeof e.old==='string' && typeof e.new==='string' && e.old.trim() && e.new.trim())
+      : [];
+    if(clean.length >= 3) EXCHANGES = clean;   // need at least 3 for a fight
+  } catch(e){
+    console.warn('Could not load exchanges.json — using built-in fallback.', e);
+  }
+}
+
+const $ = id => document.getElementById(id);
+const canvas = $('ring'), ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+let leftName = "CHALLENGER";
+let rightName = "HENNING";
+let leftHpVal = 100, rightHpVal = 100;
+let t = 0;                 // animation clock
+let punch = { who:null, prog:0 };  // who is punching, 0..1
+let leftStagger = 0;       // recoil
+let leftDown = false;
+let confetti = [];
+let raf = null;
+
+/* ---------------- Drawing helpers (chunky pixel art) ---------------- */
+const W = 800, H = 380;
+
+function px(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x|0,y|0,w|0,h|0); }
+
+function drawRing(){
+  // crowd / backdrop
+  ctx.fillStyle = "#150b28"; ctx.fillRect(0,0,W,H);
+  // crowd dots
+  for(let i=0;i<160;i++){
+    const cx=(i*53+ (Math.sin(i*1.3)*9))%W;
+    const cy= 12 + ((i*37)%70);
+    const flick = (Math.floor(t/8)+i)%9===0;
+    px(cx, cy, 7,7, flick?"#3a2766":"#241340");
+  }
+  // big top lights
+  for(let i=0;i<5;i++){ px(70+i*150, 6, 26,8, (Math.floor(t/10)+i)%2?"#ffe04b":"#7a6320"); }
+
+  // ring floor (perspective trapezoid)
+  ctx.fillStyle = "#241640"; ctx.beginPath();
+  ctx.moveTo(40,360); ctx.lineTo(760,360); ctx.lineTo(660,150); ctx.lineTo(140,150); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#3a2766"; ctx.beginPath();
+  ctx.moveTo(70,348); ctx.lineTo(730,348); ctx.lineTo(640,165); ctx.lineTo(160,165); ctx.closePath(); ctx.fill();
+  // floor grid lines
+  ctx.strokeStyle="rgba(255,46,136,0.25)"; ctx.lineWidth=2;
+  for(let i=1;i<6;i++){ const y=165+i*30; ctx.beginPath(); ctx.moveTo(160-(i*16),y); ctx.lineTo(640+(i*16),y); ctx.stroke(); }
+
+  // corner posts
+  [[120,140],[680,140]].forEach(([x,y])=>{ px(x-8,y,16,210,"#7a1543"); px(x-10,y-12,20,14,"#ff2e88"); });
+  // ropes
+  ctx.strokeStyle="#ff2e88"; ctx.lineWidth=4;
+  [150,185,222].forEach(ry=>{ ctx.beginPath(); ctx.moveTo(112,ry); ctx.lineTo(688,ry); ctx.stroke(); });
+  ctx.strokeStyle="#23e0ff";
+  [167,204].forEach(ry=>{ ctx.beginPath(); ctx.moveTo(112,ry); ctx.lineTo(688,ry); ctx.stroke(); });
+}
+
+// A blocky 80s boxer. dir = +1 faces right, -1 faces left.
+function drawBoxer(cx, floorY, dir, skin, trunks, glove, opts={}){
+  const {punching=0, stagger=0, down=false} = opts;
+  ctx.save();
+  // bob
+  const bob = Math.sin(t/9 + (dir>0?0:1.5))*3;
+  let bx = cx + stagger*dir*-1;     // recoil pushes away
+  let by = floorY + bob;
+
+  if(down){
+    // knocked out: lying down
+    ctx.translate(bx, floorY+10);
+    ctx.rotate(dir>0? -1.15 : 1.15);
+    bx=0; by=0;
+    drawBoxerBody(0,0,dir,skin,trunks,glove,0,true);
+    // dizzy stars
+    for(let i=0;i<3;i++){
+      const a=t/14+i*2.1;
+      px(Math.cos(a)*22-6, -46+Math.sin(a)*6, 8,8, "#ffe04b");
+    }
+    ctx.restore(); return;
+  }
+  drawBoxerBody(bx,by,dir,skin,trunks,glove,punching,false);
+  ctx.restore();
+}
+
+function drawBoxerBody(bx,by,dir,skin,trunks,glove,punching,ko){
+  const S=4; // pixel scale chunk
+  const set=(gx,gy,w,h,c)=> px(bx+gx*S, by+gy*S, w*S, h*S, c);
+
+  // shadow
+  if(!ko) px(bx-26, by+62, 56, 8, "rgba(0,0,0,0.4)");
+
+  // legs
+  set(-5,40,4,16,trunks); set(2,40,4,16,trunks);
+  set(-6,55,6,4,"#1a1024"); set(2,55,6,4,"#1a1024"); // boots
+  // trunks
+  set(-7,32,15,10,trunks);
+  set(-7,30,15,3,"#ffffff"); // waistband
+  // torso
+  set(-6,16,13,16,skin);
+  // chest shading
+  set(-6,16,4,16,shade(skin));
+  // head
+  set(-4,4,9,11,skin);
+  set(-4,4,3,11,shade(skin));
+  // hair / headgear
+  set(-4,2,9,3,"#1a1024");
+  // eyes (face direction)
+  const ex = dir>0 ? 2 : -3;
+  set(ex,8,2,2,"#0a0a12");
+  // arms + gloves
+  const reach = punching>0 ? Math.round(punching*8) : 0;
+  if(dir>0){
+    // back arm tucked
+    set(-9,18,4,5,skin);
+    set(-10,21,4,4,glove);
+    // front arm (punch)
+    set(7,18,4,4,skin);
+    set(11+reach,17,5,6,glove);  // glove extends
+    set(7,18, 4+reach,4, skin);  // forearm stretch
+  } else {
+    set(5,18,4,5,skin);
+    set(6,21,4,4,glove);
+    set(-11,18,4,4,skin);
+    set(-16-reach,17,5,6,glove);
+    set(-7-reach,18,4+reach,4,skin);
+  }
+}
+
+function shade(hex){
+  // darken a hex color ~30%
+  const n=parseInt(hex.slice(1),16);
+  let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  r=r*0.6|0;g=g*0.6|0;b=b*0.6|0;
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawImpact(x,y){
+  ctx.fillStyle="#ffe04b";
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2, r=14+ (t%6);
+    px(x+Math.cos(a)*r, y+Math.sin(a)*r, 7,7, i%2?"#ff2e88":"#ffe04b");
+  }
+  px(x-5,y-5,12,12,"#ffffff");
+}
+
+let lastImpact=0;
+function loop(){
+  t++;
+  drawRing();
+
+  const floorY = 250;
+  const leftX = 250, rightX = 550;
+
+  // LEFT (challenger) — trunks/gloves match the PINK "old" commentary line
+  drawBoxer(leftX, floorY, +1, "#e8b07a", "#ff2e88", "#cf1f6b", {
+    punching: punch.who==='left'?punch.prog:0,
+    stagger: leftStagger,
+    down: leftDown
+  });
+
+  // RIGHT (Henning) — trunks/gloves match the GREEN "new" commentary line
+  drawBoxer(rightX, floorY, -1, "#d9986a", "#39ff7a", "#1fb858", {
+    punching: punch.who==='right'?punch.prog:0,
+    stagger: 0, down:false
+  });
+
+  // impact flash when a punch lands (prog near peak)
+  if(punch.who && punch.prog>0.55 && punch.prog<0.85){
+    const tx = punch.who==='right' ? leftX+40 : rightX-40;
+    drawImpact(tx, floorY+30);
+  }
+
+  // confetti on victory
+  if(confetti.length){
+    confetti.forEach(c=>{
+      c.y+=c.vy; c.x+=c.vx; c.vy+=0.15; c.rot+=c.vr;
+      px(c.x,c.y,6,6,c.color);
+      if(c.y>H) { c.y=-10; c.x=Math.random()*W; }
+    });
+  }
+
+  raf = requestAnimationFrame(loop);
+}
+
+/* ---------------- Fight choreography ---------------- */
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+async function animatePunch(who, dmg){
+  punch = { who, prog:0 };
+  for(let p=0;p<=1;p+=0.12){ punch.prog=p; await sleep(16); }
+  if(who==='right'){ leftStagger = 14; leftHpVal=Math.max(0,leftHpVal-dmg); $('leftHp').style.width=leftHpVal+'%'; shake(); }
+  else { rightHpVal=Math.max(0,rightHpVal-dmg); $('rightHp').style.width=rightHpVal+'%'; }
+  await sleep(80);
+  for(let p=1;p>=0;p-=0.18){ punch.prog=Math.max(0,p); leftStagger*=0.6; await sleep(16); }
+  punch={who:null,prog:0}; leftStagger=0;
+}
+
+function shake(){
+  canvas.animate(
+    [{transform:'translate(0,0)'},{transform:'translate(-6px,3px)'},{transform:'translate(5px,-3px)'},{transform:'translate(0,0)'}],
+    {duration:160}
+  );
+}
+
+function announce(text){
+  const a=$('announce'); a.textContent=text; a.classList.remove('show');
+  void a.offsetWidth; a.classList.add('show');
+}
+
+// Show a clickable prompt over the ring and resolve when the user clicks.
+function waitForClick(label){
+  return new Promise(resolve=>{
+    const a=$('announce');
+    a.classList.remove('show');
+    a.classList.add('prompt');
+    a.innerHTML = `<span style="font-size:clamp(13px,3.2vw,22px)">${label}</span>`;
+    a.style.opacity='1';
+    a.style.cursor='pointer';
+    a.style.pointerEvents='auto';
+    const go=()=>{
+      a.removeEventListener('click',go);
+      $('stageWrap').removeEventListener('click',go);
+      a.classList.remove('prompt');
+      a.style.opacity='0'; a.style.cursor=''; a.style.pointerEvents='none';
+      a.innerHTML='';
+      resolve();
+    };
+    a.addEventListener('click',go);
+    $('stageWrap').addEventListener('click',go);
+  });
+}
+
+function addLine(html, cls){
+  const d=document.createElement('div');
+  d.className='line '+(cls||''); d.innerHTML=html;
+  $('commentary').appendChild(d);
+  $('commentary').scrollTop = $('commentary').scrollHeight;
+}
+
+function pick3(){
+  const pool=[...EXCHANGES];
+  const out=[];
+  for(let i=0;i<3;i++){ out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); }
+  return out;
+}
+
+async function runFight(){
+  $('commentary').innerHTML='';
+  leftHpVal=100; rightHpVal=100;
+  $('leftHp').style.width='100%'; $('rightHp').style.width='100%';
+  leftDown=false; confetti=[];
+  $('againBtn').classList.add('hidden');
+  $('footMsg').textContent='FIGHT IN PROGRESS…';
+
+  const rounds = pick3();
+  await sleep(400);
+
+  // --- Referee introduces the fighters ---
+  announce('🥊 TONIGHT 🥊'); await sleep(1300);
+  addLine(`<b>REFEREE:</b> Ladies and gentlemen — tonight's main event!`, 'ref');
+  await sleep(1400);
+  addLine(`In the PINK corner… the veteran challenger, <b>${escapeHtml(leftName)}</b>!`, 'ref-left');
+  await sleep(1600);
+  addLine(`And in the GREEN corner… your reigning AI champion, <b>${escapeHtml(rightName)}</b>!`, 'ref-right');
+  await sleep(1600);
+  addLine(`<b>REFEREE:</b> Three rounds. Touch gloves… and may the modern stack win.`, 'ref');
+  await sleep(1500);
+
+  for(let i=0;i<rounds.length;i++){
+    $('roundPill').textContent='ROUND '+(i+1);
+    // Wait for the user to click before the round begins
+    $('footMsg').textContent='CLICK THE RING TO START ROUND '+(i+1);
+    await waitForClick('ROUND '+(i+1)+' &mdash; CLICK TO FIGHT');
+    $('footMsg').textContent='ROUND '+(i+1)+' IN PROGRESS…';
+    announce('ROUND '+(i+1)); await sleep(1000);
+
+    // Challenger throws the old-school jab
+    addLine(`<b>${escapeHtml(leftName)}:</b> "${rounds[i].old}!"`, 'old');
+    await animatePunch('left', 0);   // whiffs — does no damage
+
+    // Longer beat so the room reads the old term before the counter
+    await sleep(1900);
+
+    // Henning counters with the modern answer — lands hard
+    addLine(`<b>${rightName}:</b> "${rounds[i].new}." 💥`, 'new');
+    const dmg = i<2 ? 34 : 40;       // third round finishes the job
+    await animatePunch('right', dmg);
+    await sleep(900);
+  }
+
+  // KO
+  leftHpVal=0; $('leftHp').style.width='0%';
+  leftDown=true;
+  announce('K.O.!');
+  spawnConfetti();
+  await sleep(700);
+  addLine(`★ ${rightName.toUpperCase()} WINS BY KNOCKOUT ★`, 'ko');
+  addLine(`Another R&D veteran converted to the AI faith.`, 'ko');
+  $('footMsg').textContent='WINNER: '+rightName.toUpperCase();
+  $('againBtn').classList.remove('hidden');
+}
+
+function spawnConfetti(){
+  const cols=["#ff2e88","#23e0ff","#ffe04b","#39ff7a","#ffffff"];
+  confetti=Array.from({length:60},()=>({
+    x:Math.random()*W, y:-Math.random()*H, vx:(Math.random()-0.5)*2,
+    vy:Math.random()*2+1, rot:0, vr:Math.random()*0.3, color:cols[Math.floor(Math.random()*cols.length)]
+  }));
+}
+
+function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------------- Wire up UI ---------------- */
+
+// Parse names from the URL path: /Veteran/Champion
+// - both segments -> challenger + champion
+// - one segment   -> challenger only (champion stays Henning)
+// - none          -> fall back to the name-entry screen
+//
+// On GitHub Pages there is no server-side routing, so a deep link like
+// /John/Henning is served by 404.html, which stashes the original path in
+// sessionStorage and redirects here. We prefer that stashed path if present.
+// The site is hosted at https://henningvoss.github.io/ai-knockout/, so every
+// path is prefixed with /ai-knockout. Strip it before reading fighter names.
+// (If you move the repo, change BASE_PATH or set it to "" for a root site.)
+const BASE_PATH = "/ai-knockout";
+
+function stripBase(path){
+  if(BASE_PATH && path.startsWith(BASE_PATH)){
+    path = path.slice(BASE_PATH.length);
+  }
+  return path || "/";
+}
+
+function parsePathNames(){
+  let rawPath = location.pathname;
+  try {
+    const stashed = sessionStorage.getItem('ghpRedirectPath');
+    if (stashed) {
+      sessionStorage.removeItem('ghpRedirectPath');
+      rawPath = stashed;
+      // Restore the pretty URL in the address bar without reloading.
+      history.replaceState(null, '', stashed + location.search + location.hash);
+    }
+  } catch (e) { /* sessionStorage unavailable — fine, use location.pathname */ }
+
+  const segs = decodeURIComponent(stripBase(rawPath))
+    .split('/')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const clean = s => s.replace(/[^\p{L}\p{N}\s.'-]/gu,'').trim().slice(0,14).toUpperCase();
+  const out = {};
+  if(segs[0]) out.left = clean(segs[0]) || null;
+  if(segs[1]) out.right = clean(segs[1]) || null;
+  return out;
+}
+
+// Set names + reveal the arena. If autostart, kick off the fight immediately.
+function startArena(autostart){
+  $('leftName').textContent = leftName;
+  $('rightName').textContent = rightName;
+  $('entry').style.display='none';
+  $('arena').classList.add('show');
+  if(!raf) loop();
+  if(autostart) runFight();
+}
+
+function startGame(){
+  leftName = $('nameInput').value.trim().toUpperCase() || "CHALLENGER";
+  startArena(true);
+}
+
+$('startBtn').addEventListener('click', startGame);
+$('nameInput').addEventListener('keydown', e=>{ if(e.key==='Enter') startGame(); });
+$('againBtn').addEventListener('click', runFight);
+
+// --- Boot: load matchups, then decide flow based on the URL path ---
+(async function init(){
+  await loadExchanges();
+  const p = parsePathNames();
+  if(p.right) rightName = p.right;           // champion from path (else stays HENNING)
+  if(p.left){
+    leftName = p.left;                       // challenger supplied -> skip entry, fight now
+    startArena(true);
+  } else {
+    // No challenger in the path: show the entry screen as before.
+    // Reflect any custom champion name on the entry blurb.
+    $('entryChampion').textContent = rightName;
+    $('nameInput').focus();
+  }
+})();
+</script>
+</body>
+</html>

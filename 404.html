@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI BELIEVERS — loading…</title>
+<script>
+  // GitHub Pages has no server-side routing. Any deep link such as
+  // /ai-knockout/John/Henning lands here (the 404 page). We stash the
+  // requested path, then redirect to the project root, which reads the
+  // stash and runs the game.
+  (function () {
+    // Must match BASE_PATH in index.html. "" for a root user-site.
+    var BASE_PATH = '/ai-knockout';
+    try {
+      sessionStorage.setItem('ghpRedirectPath', location.pathname);
+    } catch (e) { /* ignore */ }
+    var base = location.origin + BASE_PATH + '/';
+    location.replace(base + location.search + location.hash);
+  })();
+</script>
+</head>
+<body>
+  <p style="font-family:monospace;color:#23e0ff;background:#0a0a12;padding:20px;">
+    Loading the ring… if nothing happens, <a href="/ai-knockout/" style="color:#ff2e88;">click here</a>.
+  </p>
+</body>
+</html>

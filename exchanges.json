@@ -1,0 +1,14 @@
+[
+  { "old": "WATERFALL MODEL",         "new": "AGILE + AI COPILOTS" },
+  { "old": "HAND-WRITTEN UNIT TESTS",  "new": "AI-GENERATED TEST SUITES" },
+  { "old": "PAGES OF SPEC DOCS",       "new": "PROMPT + EVAL DRIVEN DEV" },
+  { "old": "MANUAL CODE REVIEW ONLY",  "new": "AGENTIC PR REVIEWERS" },
+  { "old": "GREP & STACK OVERFLOW",    "new": "RAG OVER YOUR CODEBASE" },
+  { "old": "RULE-BASED CHATBOTS",      "new": "LLM AGENTS WITH TOOLS" },
+  { "old": "BRITTLE REGEX PARSERS",    "new": "STRUCTURED LLM EXTRACTION" },
+  { "old": "SWIVEL-CHAIR INTEGRATION", "new": "MCP TOOL CALLING" },
+  { "old": "QUARTERLY RELEASE TRAINS", "new": "CONTINUOUS AGENT WORKFLOWS" },
+  { "old": "GUT-FEEL ESTIMATES",       "new": "DATA-DRIVEN AI FORECASTS" },
+  { "old": "COPY-PASTE BOILERPLATE",   "new": "SCAFFOLDING FROM ONE PROMPT" },
+  { "old": "TICKET PING-PONG",         "new": "AUTONOMOUS TRIAGE AGENTS" }
+]
